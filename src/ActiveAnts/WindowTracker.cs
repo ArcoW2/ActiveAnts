@@ -12,15 +12,16 @@ internal sealed class WindowTracker : IDisposable
 {
     private readonly Native.WinEventProc foregroundProc;    // held so the GC never collects them
     private readonly Native.WinEventProc locationProc;
-    private readonly Func<nint, bool> isOwnWindow;
+    private readonly Func<nint, bool> isIgnored;
     private readonly Timer settleTimer = new();
     private readonly Timer foregroundTimer = new() { Interval = 30 };
     private nint foregroundHook;
     private nint locationHook;
 
-    public WindowTracker(Func<nint, bool> isOwnWindow, int settleMs)
+    /// <param name="isIgnored">Windows that never become <see cref="Current"/>: own strips, popups.</param>
+    public WindowTracker(Func<nint, bool> isIgnored, int settleMs)
     {
-        this.isOwnWindow = isOwnWindow;
+        this.isIgnored = isIgnored;
         foregroundProc = OnForeground;
         locationProc = OnLocation;
         SettleMs = settleMs;
@@ -79,7 +80,7 @@ internal sealed class WindowTracker : IDisposable
         try
         {
             nint fg = Native.GetForegroundWindow();
-            if (fg != 0 && !isOwnWindow(fg) && fg != Current)
+            if (fg != 0 && fg != Current && !isIgnored(fg))
             {
                 Current = fg;
                 Reset();
@@ -104,9 +105,9 @@ internal sealed class WindowTracker : IDisposable
                 return;
             // Re-query: during Alt-Tab the hook hwnd may briefly be the task switcher.
             nint fg = Native.GetForegroundWindow();
-            if (fg == 0 || isOwnWindow(fg))
+            if (fg == 0 || isIgnored(fg))
             {
-                if (hwnd != 0 && !isOwnWindow(hwnd) && Native.IsWindow(hwnd))
+                if (hwnd != 0 && !isIgnored(hwnd) && Native.IsWindow(hwnd))
                     fg = hwnd;
                 else
                     return;

@@ -31,6 +31,8 @@ internal sealed class TrayContext : ApplicationContext
     private int consecutiveErrors;
     private long lastAnimTick;
     private bool restarting;
+    private nint filteredHwnd;                       // window that excluded was determined for
+    private bool excluded;
 
     public TrayContext(Action releaseMutex)
     {
@@ -47,7 +49,7 @@ internal sealed class TrayContext : ApplicationContext
         LogDpiAwareness();
 
         renderer = new BorderRenderer(BorderStyle.From(settings), OnHostMessage);
-        tracker = new WindowTracker(renderer.Owns, settings.SettleMs);
+        tracker = new WindowTracker(h => renderer.Owns(h) || WindowFilter.IsPopup(h), settings.SettleMs);
         tracker.RedrawRequested += Redraw;
         tracker.HideRequested += HideBorder;
         pacer = new FramePacer(renderer.HostHandle, settings.AnimMs);
@@ -110,7 +112,7 @@ internal sealed class TrayContext : ApplicationContext
         {
             nint hwnd = tracker.Current;
             if (hwnd == 0 || !Native.IsWindow(hwnd) || renderer.Owns(hwnd) ||
-                Native.IsIconic(hwnd) || WindowGeometry.IsFullScreen(hwnd))
+                Native.IsIconic(hwnd) || WindowGeometry.IsFullScreen(hwnd) || IsExcluded(hwnd))
             {
                 HideBorder();
                 return;
@@ -169,6 +171,19 @@ internal sealed class TrayContext : ApplicationContext
         {
             CountError("Animate", e);
         }
+    }
+
+    /// <summary>Program exclusion, determined once per window: Redraw also runs on every sync tick.</summary>
+    private bool IsExcluded(nint hwnd)
+    {
+        if (hwnd != filteredHwnd)
+        {
+            filteredHwnd = hwnd;
+            string exe = WindowFilter.ExeName(hwnd);
+            excluded = WindowFilter.IsExcluded(exe, settings.ExcludeProcesses);
+            Log.Write($"Foreground: {exe} [{WindowFilter.ClassName(hwnd)}]{(excluded ? " excluded" : "")}");
+        }
+        return excluded;
     }
 
     private float DashOffset() =>
@@ -323,6 +338,7 @@ internal sealed class TrayContext : ApplicationContext
         dashStart = DashOffset() % (newSettings.DashLen + newSettings.GapLen);
         animTimeMs = 0;
         settings = newSettings;
+        filteredHwnd = 0;       // the exclude list may have changed
         Log.Enabled = settings.DebugEnabled;
         renderer.SetStyle(BorderStyle.From(settings));
         tracker.SettleMs = settings.SettleMs;

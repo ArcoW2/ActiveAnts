@@ -38,8 +38,14 @@ monitors they scale with that monitor's DPI.
 | Anim | `syncForegroundMs` | `500` | 100 | Fallback interval to resync the active window (ms) |
 | Anim | `clockwise` | `0` | | `1` walks the ants clockwise; `0` counterclockwise, as the AHK version |
 | Debug | `enabled` | `0` | | `1` writes `ants-debug.log` next to the exe |
+| Exclude | `processes` | (empty) | | Programs that get no border, by exe name, separated by `;`: `mstsc.exe; vlc` (`.exe` optional, case ignored) |
 
 A missing, invalid or out-of-range value falls back to its default.
+
+Menus, dropdowns and shell surfaces (taskbar, Start, Search, Alt-Tab) never get a border; it stays
+on the window that opened them. With debug logging on, each framed window is logged with its exe
+and window class, which shows what to add to `processes`. Store apps all run under
+`ApplicationFrameHost.exe`, so they cannot be excluded one by one.
 
 **Run at Windows startup** in Config writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`,
 value `MarchingAnts` (no admin needed).

@@ -30,6 +30,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(500, s.SyncForegroundMs);
         Assert.False(s.Clockwise);
         Assert.False(s.DebugEnabled);
+        Assert.Equal("", s.ExcludeProcesses);
         Assert.Empty(problems);
     }
 
@@ -149,6 +150,7 @@ public sealed class SettingsTests : IDisposable
             SyncForegroundMs = 750,
             Clockwise = true,
             DebugEnabled = true,
+            ExcludeProcesses = "mstsc.exe; vlc.exe",
         };
         string path = Path.Combine(dir, "roundtrip.ini");
         original.Save(path);
@@ -157,6 +159,16 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(original, Settings.Load(path, problems));
         Assert.Empty(problems);
         Assert.Contains("borderColor=0x80FF0010", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void Exclude_list_longer_than_a_number_buffer_is_read_whole()
+    {
+        string list = string.Join("; ", Enumerable.Range(0, 60).Select(i => $"program{i}.exe"));
+        Settings s = Settings.Load(Ini($"[Exclude]\r\nprocesses={list}\r\n"), []);
+
+        Assert.True(list.Length > 256);
+        Assert.Equal(list, s.ExcludeProcesses);
     }
 
     [Fact]

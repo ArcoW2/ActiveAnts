@@ -33,6 +33,7 @@ internal sealed record Settings
     public int SyncForegroundMs { get; init; } = 500;
     public bool Clockwise { get; init; }      // false: counterclockwise, as the AHK version
     public bool DebugEnabled { get; init; }
+    public string ExcludeProcesses { get; init; } = "";     // see WindowFilter.NormalizeList
 
     public static string IniPathFor(string exePath) => Path.ChangeExtension(exePath, ".ini");
 
@@ -68,6 +69,7 @@ internal sealed record Settings
             SyncForegroundMs = ReadInt(iniPath, "Anim", "syncForegroundMs", d.SyncForegroundMs, MinSyncForegroundMs, problems),
             Clockwise = ReadInt(iniPath, "Anim", "clockwise", 0, 0, problems) != 0,
             DebugEnabled = ReadInt(iniPath, "Debug", "enabled", 0, 0, problems) != 0,
+            ExcludeProcesses = WindowFilter.NormalizeList(Read(iniPath, "Exclude", "processes", 4096)),
         };
     }
 
@@ -87,6 +89,7 @@ internal sealed record Settings
         Write(iniPath, "Anim", "syncForegroundMs", SyncForegroundMs);
         Write(iniPath, "Anim", "clockwise", Clockwise ? 1 : 0);
         Write(iniPath, "Debug", "enabled", DebugEnabled ? 1 : 0);
+        Write(iniPath, "Exclude", "processes", ExcludeProcesses);
     }
 
     /// <summary>32-bit hex, with or without a 0x prefix.</summary>
@@ -131,10 +134,10 @@ internal sealed record Settings
         return value;
     }
 
-    private static unsafe string Read(string iniPath, string section, string key)
+    private static unsafe string Read(string iniPath, string section, string key, int size = 256)
     {
-        char* buffer = stackalloc char[256];
-        uint length = Native.GetPrivateProfileString(section, key, "", buffer, 256, iniPath);
+        char* buffer = stackalloc char[size];
+        uint length = Native.GetPrivateProfileString(section, key, "", buffer, (uint)size, iniPath);
         return new string(buffer, 0, (int)length).Trim();
     }
 

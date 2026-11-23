@@ -5,7 +5,7 @@ internal sealed class ConfigForm : Form
 {
     private readonly Func<Settings, bool, IWin32Window, bool> apply;
     private readonly Func<IWin32Window, bool> save;
-    private readonly SelectingTextBox color;
+    private readonly SelectingTextBox color, exclude;
     private readonly NumberBox top, bottom, left, right, dash, gap, step, animMs, settle, sync;
     private readonly CheckBox clockwise, debug, startup;
 
@@ -50,6 +50,11 @@ internal sealed class ConfigForm : Form
         debug = new CheckBox { Text = "Enable debug logging", Location = new Point(12, 20), AutoSize = true, Checked = settings.DebugEnabled };
         startup = new CheckBox { Text = "Run at Windows startup", Location = new Point(12, 44), AutoSize = true, Checked = runAtStartup };
         general.Controls.AddRange([debug, startup]);
+
+        var excludeGroup = Group("Exclude", 242, 172, 220, 72);
+        excludeGroup.Controls.Add(new Label { Text = "Programs (a.exe; b.exe):", Bounds = new Rectangle(12, 20, 196, 18) });
+        exclude = new SelectingTextBox { Bounds = new Rectangle(12, 40, 196, 23), Text = settings.ExcludeProcesses };
+        excludeGroup.Controls.Add(exclude);
 
         var applyButton = new Button { Text = "Apply", Bounds = new Rectangle(10, 254, 100, 26) };
         var saveButton = new Button { Text = "Save && Close", Bounds = new Rectangle(122, 254, 100, 26) };
@@ -101,6 +106,7 @@ internal sealed class ConfigForm : Form
             SyncForegroundMs = sy,
             Clockwise = clockwise.Checked,
             DebugEnabled = debug.Checked,
+            ExcludeProcesses = WindowFilter.NormalizeList(exclude.Text),
         };
         return true;
     }
