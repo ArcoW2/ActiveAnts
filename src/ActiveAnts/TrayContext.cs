@@ -49,7 +49,8 @@ internal sealed class TrayContext : ApplicationContext
         LogDpiAwareness();
 
         renderer = new BorderRenderer(BorderStyle.From(settings), OnHostMessage);
-        tracker = new WindowTracker(h => renderer.Owns(h) || WindowFilter.IsPopup(h), settings.SettleMs);
+        tracker = new WindowTracker(h => renderer.Owns(h) || WindowFilter.IsPopup(h), settings.SettleMs,
+                                    settings.SwitchDelayMs);
         tracker.RedrawRequested += Redraw;
         tracker.HideRequested += HideBorder;
         pacer = new FramePacer(renderer.HostHandle, settings.AnimMs);
@@ -342,6 +343,7 @@ internal sealed class TrayContext : ApplicationContext
         Log.Enabled = settings.DebugEnabled;
         renderer.SetStyle(BorderStyle.From(settings));
         tracker.SettleMs = settings.SettleMs;
+        tracker.SwitchDelayMs = settings.SwitchDelayMs;
         pacer.IntervalMs = settings.AnimMs;
         RestartTimer(syncTimer, settings.SyncForegroundMs);
 

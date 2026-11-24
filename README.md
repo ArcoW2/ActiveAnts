@@ -36,6 +36,7 @@ monitors they scale with that monitor's DPI.
 | Anim | `animMs` | `40` | 10 | Animation frame interval (ms); frames land on display refreshes, so the real interval is the first refresh at or after it (50 ms at 60 Hz) |
 | Anim | `settleMs` | `120` | 0 | Delay after a window stops moving before redrawing (ms) |
 | Anim | `syncForegroundMs` | `500` | 100 | Fallback interval to resync the active window (ms) |
+| Anim | `switchDelayMs` | `30` | 0 | Time the foreground must stay on a new window before the border moves to it (ms); raise it when windows that flash up briefly drag the border along |
 | Anim | `clockwise` | `0` | | `1` walks the ants clockwise; `0` counterclockwise, as the AHK version |
 | Debug | `enabled` | `0` | | `1` writes `ants-debug.log` next to the exe |
 | Exclude | `processes` | (empty) | | Programs that get no border, by exe name, separated by `;`: `mstsc.exe; vlc` (`.exe` optional, case ignored) |

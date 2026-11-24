@@ -28,6 +28,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(40, s.AnimMs);
         Assert.Equal(120, s.SettleMs);
         Assert.Equal(500, s.SyncForegroundMs);
+        Assert.Equal(30, s.SwitchDelayMs);
         Assert.False(s.Clockwise);
         Assert.False(s.DebugEnabled);
         Assert.Equal("", s.ExcludeProcesses);
@@ -82,6 +83,7 @@ public sealed class SettingsTests : IDisposable
     [InlineData("Anim", "animMs", Settings.MinAnimMs)]
     [InlineData("Anim", "settleMs", Settings.MinSettleMs)]
     [InlineData("Anim", "syncForegroundMs", Settings.MinSyncForegroundMs)]
+    [InlineData("Anim", "switchDelayMs", Settings.MinSwitchDelayMs)]
     public void Range_bound_at_minimum_accepted_below_falls_back(string section, string key, int min)
     {
         var problems = new List<string>();
@@ -106,6 +108,7 @@ public sealed class SettingsTests : IDisposable
         "animMs" => s.AnimMs,
         "settleMs" => s.SettleMs,
         "syncForegroundMs" => s.SyncForegroundMs,
+        "switchDelayMs" => s.SwitchDelayMs,
         _ => throw new ArgumentException(key),
     };
 
@@ -148,6 +151,7 @@ public sealed class SettingsTests : IDisposable
             AnimMs = 17,
             SettleMs = 0,
             SyncForegroundMs = 750,
+            SwitchDelayMs = 250,
             Clockwise = true,
             DebugEnabled = true,
             ExcludeProcesses = "mstsc.exe; vlc.exe",

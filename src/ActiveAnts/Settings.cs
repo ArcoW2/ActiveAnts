@@ -19,6 +19,7 @@ internal sealed record Settings
     public const int MinAnimMs = 10;
     public const int MinSettleMs = 0;
     public const int MinSyncForegroundMs = 100;
+    public const int MinSwitchDelayMs = 0;
 
     public uint BorderColor { get; init; } = 0xFFFFFF00;
     public int TopWidth { get; init; } = 4;
@@ -31,6 +32,7 @@ internal sealed record Settings
     public int AnimMs { get; init; } = 40;
     public int SettleMs { get; init; } = 120;
     public int SyncForegroundMs { get; init; } = 500;
+    public int SwitchDelayMs { get; init; } = 30;
     public bool Clockwise { get; init; }      // false: counterclockwise, as the AHK version
     public bool DebugEnabled { get; init; }
     public string ExcludeProcesses { get; init; } = "";     // see WindowFilter.NormalizeList
@@ -67,6 +69,7 @@ internal sealed record Settings
             AnimMs = ReadInt(iniPath, "Anim", "animMs", d.AnimMs, MinAnimMs, problems),
             SettleMs = ReadInt(iniPath, "Anim", "settleMs", d.SettleMs, MinSettleMs, problems),
             SyncForegroundMs = ReadInt(iniPath, "Anim", "syncForegroundMs", d.SyncForegroundMs, MinSyncForegroundMs, problems),
+            SwitchDelayMs = ReadInt(iniPath, "Anim", "switchDelayMs", d.SwitchDelayMs, MinSwitchDelayMs, problems),
             Clockwise = ReadInt(iniPath, "Anim", "clockwise", 0, 0, problems) != 0,
             DebugEnabled = ReadInt(iniPath, "Debug", "enabled", 0, 0, problems) != 0,
             ExcludeProcesses = WindowFilter.NormalizeList(Read(iniPath, "Exclude", "processes", 4096)),
@@ -87,6 +90,7 @@ internal sealed record Settings
         Write(iniPath, "Anim", "animMs", AnimMs);
         Write(iniPath, "Anim", "settleMs", SettleMs);
         Write(iniPath, "Anim", "syncForegroundMs", SyncForegroundMs);
+        Write(iniPath, "Anim", "switchDelayMs", SwitchDelayMs);
         Write(iniPath, "Anim", "clockwise", Clockwise ? 1 : 0);
         Write(iniPath, "Debug", "enabled", DebugEnabled ? 1 : 0);
         Write(iniPath, "Exclude", "processes", ExcludeProcesses);

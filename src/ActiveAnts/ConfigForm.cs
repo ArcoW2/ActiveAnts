@@ -6,7 +6,7 @@ internal sealed class ConfigForm : Form
     private readonly Func<Settings, bool, IWin32Window, bool> apply;
     private readonly Func<IWin32Window, bool> save;
     private readonly SelectingTextBox color, exclude;
-    private readonly NumberBox top, bottom, left, right, dash, gap, step, animMs, settle, sync;
+    private readonly NumberBox top, bottom, left, right, dash, gap, step, animMs, settle, sync, switchDelay;
     private readonly CheckBox clockwise, debug, startup;
 
     /// <param name="apply">Takes the new settings and the startup choice; false keeps the window open.</param>
@@ -26,39 +26,40 @@ internal sealed class ConfigForm : Form
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         TopMost = true;
-        ClientSize = new Size(472, 288);
+        ClientSize = new Size(472, 314);
         using (Stream? s = typeof(ConfigForm).Assembly.GetManifestResourceStream("ActiveAnts.ant.ico"))
             if (s != null)
                 Icon = new Icon(s);
 
-        var style = Group("Style", 10, 8, 220, 156);
+        var style = Group("Style", 10, 8, 220, 182);
         color = Field(style, 0, "Border color (ARGB):", new SelectingTextBox(), $"0x{settings.BorderColor:X8}");
         (top, bottom) = PairField(style, 1, "Top / bottom (px):", settings.TopWidth, settings.BottomWidth);
         (left, right) = PairField(style, 2, "Left / right (px):", settings.LeftWidth, settings.RightWidth);
         dash = Field(style, 3, "Dash length (px):", new NumberBox(), settings.DashLen.ToString());
         gap = Field(style, 4, "Gap length (px):", new NumberBox(), settings.GapLen.ToString());
 
-        var anim = Group("Animation", 242, 8, 220, 156);
+        var anim = Group("Animation", 242, 8, 220, 182);
         step = Field(anim, 0, "Anim step (px/tick):", new NumberBox(), settings.AnimStep.ToString());
         animMs = Field(anim, 1, "Anim interval (ms):", new NumberBox(), settings.AnimMs.ToString());
         settle = Field(anim, 2, "Settle delay (ms):", new NumberBox(), settings.SettleMs.ToString());
         sync = Field(anim, 3, "Foreground sync (ms):", new NumberBox(), settings.SyncForegroundMs.ToString());
-        clockwise = new CheckBox { Text = "Walk clockwise", Location = new Point(12, 126), AutoSize = true, Checked = settings.Clockwise };
+        switchDelay = Field(anim, 4, "Switch delay (ms):", new NumberBox(), settings.SwitchDelayMs.ToString());
+        clockwise = new CheckBox { Text = "Walk clockwise", Location = new Point(12, 152), AutoSize = true, Checked = settings.Clockwise };
         anim.Controls.Add(clockwise);
 
-        var general = Group("General", 10, 172, 220, 72);
+        var general = Group("General", 10, 198, 220, 72);
         debug = new CheckBox { Text = "Enable debug logging", Location = new Point(12, 20), AutoSize = true, Checked = settings.DebugEnabled };
         startup = new CheckBox { Text = "Run at Windows startup", Location = new Point(12, 44), AutoSize = true, Checked = runAtStartup };
         general.Controls.AddRange([debug, startup]);
 
-        var excludeGroup = Group("Exclude", 242, 172, 220, 72);
+        var excludeGroup = Group("Exclude", 242, 198, 220, 72);
         excludeGroup.Controls.Add(new Label { Text = "Programs (a.exe; b.exe):", Bounds = new Rectangle(12, 20, 196, 18) });
         exclude = new SelectingTextBox { Bounds = new Rectangle(12, 40, 196, 23), Text = settings.ExcludeProcesses };
         excludeGroup.Controls.Add(exclude);
 
-        var applyButton = new Button { Text = "Apply", Bounds = new Rectangle(10, 254, 100, 26) };
-        var saveButton = new Button { Text = "Save && Close", Bounds = new Rectangle(122, 254, 100, 26) };
-        var aboutButton = new Button { Text = "About...", Bounds = new Rectangle(362, 254, 100, 26) };
+        var applyButton = new Button { Text = "Apply", Bounds = new Rectangle(10, 280, 100, 26) };
+        var saveButton = new Button { Text = "Save && Close", Bounds = new Rectangle(122, 280, 100, 26) };
+        var aboutButton = new Button { Text = "About...", Bounds = new Rectangle(362, 280, 100, 26) };
         applyButton.Click += (_, _) => Apply();
         saveButton.Click += (_, _) => SaveAndClose();
         aboutButton.Click += (_, _) => showAbout();
@@ -88,7 +89,8 @@ internal sealed class ConfigForm : Form
             !ReadInt(step, "Anim step", Settings.MinAnimStep, out int st) ||
             !ReadInt(animMs, "Anim interval", Settings.MinAnimMs, out int am) ||
             !ReadInt(settle, "Settle delay", Settings.MinSettleMs, out int se) ||
-            !ReadInt(sync, "Foreground sync", Settings.MinSyncForegroundMs, out int sy))
+            !ReadInt(sync, "Foreground sync", Settings.MinSyncForegroundMs, out int sy) ||
+            !ReadInt(switchDelay, "Switch delay", Settings.MinSwitchDelayMs, out int sd))
             return false;
 
         settings = new Settings
@@ -104,6 +106,7 @@ internal sealed class ConfigForm : Form
             AnimMs = am,
             SettleMs = se,
             SyncForegroundMs = sy,
+            SwitchDelayMs = sd,
             Clockwise = clockwise.Checked,
             DebugEnabled = debug.Checked,
             ExcludeProcesses = WindowFilter.NormalizeList(exclude.Text),
