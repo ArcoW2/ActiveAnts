@@ -32,6 +32,7 @@ public sealed class SettingsTests : IDisposable
         Assert.False(s.Clockwise);
         Assert.False(s.DebugEnabled);
         Assert.Equal("", s.ExcludeProcesses);
+        Assert.True(s.ExcludeMenus);
         Assert.Empty(problems);
     }
 
@@ -155,6 +156,7 @@ public sealed class SettingsTests : IDisposable
             Clockwise = true,
             DebugEnabled = true,
             ExcludeProcesses = "mstsc.exe; vlc.exe",
+            ExcludeMenus = false,
         };
         string path = Path.Combine(dir, "roundtrip.ini");
         original.Save(path);

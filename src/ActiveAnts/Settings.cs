@@ -36,6 +36,7 @@ internal sealed record Settings
     public bool Clockwise { get; init; }      // false: counterclockwise, as the AHK version
     public bool DebugEnabled { get; init; }
     public string ExcludeProcesses { get; init; } = "";     // see WindowFilter.NormalizeList
+    public bool ExcludeMenus { get; init; } = true;         // menus keep the border on their owner
 
     public static string IniPathFor(string exePath) => Path.ChangeExtension(exePath, ".ini");
 
@@ -72,6 +73,7 @@ internal sealed record Settings
             SwitchDelayMs = ReadInt(iniPath, "Anim", "switchDelayMs", d.SwitchDelayMs, MinSwitchDelayMs, problems),
             Clockwise = ReadInt(iniPath, "Anim", "clockwise", 0, 0, problems) != 0,
             DebugEnabled = ReadInt(iniPath, "Debug", "enabled", 0, 0, problems) != 0,
+            ExcludeMenus = ReadInt(iniPath, "Exclude", "menus", 1, 0, problems) != 0,
             ExcludeProcesses = WindowFilter.NormalizeList(Read(iniPath, "Exclude", "processes", 4096)),
         };
     }
@@ -93,6 +95,7 @@ internal sealed record Settings
         Write(iniPath, "Anim", "switchDelayMs", SwitchDelayMs);
         Write(iniPath, "Anim", "clockwise", Clockwise ? 1 : 0);
         Write(iniPath, "Debug", "enabled", DebugEnabled ? 1 : 0);
+        Write(iniPath, "Exclude", "menus", ExcludeMenus ? 1 : 0);
         Write(iniPath, "Exclude", "processes", ExcludeProcesses);
     }
 

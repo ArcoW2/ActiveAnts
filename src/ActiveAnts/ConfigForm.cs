@@ -7,7 +7,7 @@ internal sealed class ConfigForm : Form
     private readonly Func<IWin32Window, bool> save;
     private readonly SelectingTextBox color, exclude;
     private readonly NumberBox top, bottom, left, right, dash, gap, step, animMs, settle, sync, switchDelay;
-    private readonly CheckBox clockwise, debug, startup;
+    private readonly CheckBox clockwise, debug, startup, menus;
 
     /// <param name="apply">Takes the new settings and the startup choice; false keeps the window open.</param>
     /// <param name="save">Writes the INI; false keeps the window open.</param>
@@ -26,7 +26,7 @@ internal sealed class ConfigForm : Form
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         TopMost = true;
-        ClientSize = new Size(472, 314);
+        ClientSize = new Size(472, 340);
         using (Stream? s = typeof(ConfigForm).Assembly.GetManifestResourceStream("ActiveAnts.ant.ico"))
             if (s != null)
                 Icon = new Icon(s);
@@ -47,19 +47,22 @@ internal sealed class ConfigForm : Form
         clockwise = new CheckBox { Text = "Walk clockwise", Location = new Point(12, 152), AutoSize = true, Checked = settings.Clockwise };
         anim.Controls.Add(clockwise);
 
-        var general = Group("General", 10, 198, 220, 72);
+        var general = Group("General", 10, 198, 220, 98);
         debug = new CheckBox { Text = "Enable debug logging", Location = new Point(12, 20), AutoSize = true, Checked = settings.DebugEnabled };
         startup = new CheckBox { Text = "Run at Windows startup", Location = new Point(12, 44), AutoSize = true, Checked = runAtStartup };
         general.Controls.AddRange([debug, startup]);
 
-        var excludeGroup = Group("Exclude", 242, 198, 220, 72);
-        excludeGroup.Controls.Add(new Label { Text = "Programs (a.exe; b.exe):", Bounds = new Rectangle(12, 20, 196, 18) });
-        exclude = new SelectingTextBox { Bounds = new Rectangle(12, 40, 196, 23), Text = settings.ExcludeProcesses };
+        var excludeGroup = Group("Exclude", 242, 198, 220, 98);
+        menus = new CheckBox { Text = "Menus (border stays on owner)", Location = new Point(12, 20), AutoSize = true,
+                               Checked = settings.ExcludeMenus };
+        excludeGroup.Controls.Add(menus);
+        excludeGroup.Controls.Add(new Label { Text = "Programs (a.exe; b.exe):", Bounds = new Rectangle(12, 46, 196, 18) });
+        exclude = new SelectingTextBox { Bounds = new Rectangle(12, 66, 196, 23), Text = settings.ExcludeProcesses };
         excludeGroup.Controls.Add(exclude);
 
-        var applyButton = new Button { Text = "Apply", Bounds = new Rectangle(10, 280, 100, 26) };
-        var saveButton = new Button { Text = "Save && Close", Bounds = new Rectangle(122, 280, 100, 26) };
-        var aboutButton = new Button { Text = "About...", Bounds = new Rectangle(362, 280, 100, 26) };
+        var applyButton = new Button { Text = "Apply", Bounds = new Rectangle(10, 306, 100, 26) };
+        var saveButton = new Button { Text = "Save && Close", Bounds = new Rectangle(122, 306, 100, 26) };
+        var aboutButton = new Button { Text = "About...", Bounds = new Rectangle(362, 306, 100, 26) };
         applyButton.Click += (_, _) => Apply();
         saveButton.Click += (_, _) => SaveAndClose();
         aboutButton.Click += (_, _) => showAbout();
@@ -109,6 +112,7 @@ internal sealed class ConfigForm : Form
             SwitchDelayMs = sd,
             Clockwise = clockwise.Checked,
             DebugEnabled = debug.Checked,
+            ExcludeMenus = menus.Checked,
             ExcludeProcesses = WindowFilter.NormalizeList(exclude.Text),
         };
         return true;

@@ -39,13 +39,13 @@ monitors they scale with that monitor's DPI.
 | Anim | `switchDelayMs` | `30` | 0 | Time the foreground must stay on a new window before the border moves to it (ms); raise it when windows that flash up briefly drag the border along |
 | Anim | `clockwise` | `0` | | `1` walks the ants clockwise; `0` counterclockwise, as the AHK version |
 | Debug | `enabled` | `0` | | `1` writes `ants-debug.log` next to the exe |
+| Exclude | `menus` | `1` | | `1`: menus and dropdowns get no border, it stays on the window that opened them; `0` frames them like any window |
 | Exclude | `processes` | (empty) | | Programs that get no border, by exe name, separated by `;`: `mstsc.exe; vlc` (`.exe` optional, case ignored) |
 
 A missing, invalid or out-of-range value falls back to its default.
 
-Menus and dropdowns never get a border; it stays on the window that opened them. Everything else
-gets the border unless its program is in `processes`, shell surfaces (taskbar, Start, Search)
-included. With debug logging on, each framed window is logged with its exe
+With `menus=1`, menus and dropdowns get no border. Everything else gets the border unless its
+program is in `processes`, shell surfaces (taskbar, Start, Search) included. With debug logging on, each framed window is logged with its exe
 and window class, which shows what to add to `processes`. Store apps all run under
 `ApplicationFrameHost.exe`, so they cannot be excluded one by one.
 
