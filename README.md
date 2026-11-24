@@ -43,9 +43,9 @@ monitors they scale with that monitor's DPI.
 
 A missing, invalid or out-of-range value falls back to its default.
 
-Menus and dropdowns never get a border; it stays on the window that opened them. Shell surfaces
-(taskbar, Start, Search, Alt-Tab, tray overflow) hide the border while they have the focus, the
-same as an excluded program. With debug logging on, each framed window is logged with its exe
+Menus and dropdowns never get a border; it stays on the window that opened them. Everything else
+gets the border unless its program is in `processes`, shell surfaces (taskbar, Start, Search)
+included. With debug logging on, each framed window is logged with its exe
 and window class, which shows what to add to `processes`. Store apps all run under
 `ApplicationFrameHost.exe`, so they cannot be excluded one by one.
 

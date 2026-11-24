@@ -2,14 +2,14 @@ namespace ActiveAnts;
 
 /// <summary>
 /// Which foreground windows get no border of their own. Popups (menus, dropdowns) are ignored,
-/// so the border stays on the window that opened them. Shell surfaces and windows of excluded
-/// programs hide the border.
+/// so the border stays on the window that opened them. Windows of excluded programs hide the
+/// border. Everything else, shell surfaces included, gets the border.
 /// </summary>
 internal static class WindowFilter
 {
     private const string MenuClass = "#32768";      // Win32 menu
 
-    // Shell surfaces that take the foreground but are not application windows.
+    // Shell surfaces with the style of a popup that still get the border like any window.
     private static readonly HashSet<string> ShellClasses = new(StringComparer.Ordinal)
     {
         "Shell_TrayWnd",                    // taskbar
@@ -23,7 +23,7 @@ internal static class WindowFilter
     /// <summary>
     /// A Win32 menu, or an owned or tool popup without a caption: context menus, dropdowns.
     /// Unowned captionless popups (frameless main windows, splash screens) still get the border.
-    /// Shell surfaces are never popups, though the taskbar has the style of one: they hide the border.
+    /// Shell surfaces are never popups, though the taskbar has the style of one.
     /// </summary>
     public static bool IsPopup(int style, int exStyle, bool owned, string className)
     {
