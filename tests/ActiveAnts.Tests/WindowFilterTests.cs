@@ -16,12 +16,26 @@ public sealed class WindowFilterTests
     public void Popup_by_style(int style, int exStyle, bool owned, bool expected) =>
         Assert.Equal(expected, WindowFilter.IsPopup(style, exStyle, owned, "AppWindow"));
 
+    [Fact]
+    public void Win32_menu_is_a_popup_regardless_of_style() =>
+        Assert.True(WindowFilter.IsPopup(Caption, 0, false, "#32768"));
+
+    [Theory]
+    [InlineData("Shell_TrayWnd")]
+    [InlineData("Shell_SecondaryTrayWnd")]
+    [InlineData("Windows.UI.Core.CoreWindow")]
+    [InlineData("XamlExplorerHostIslandWindow")]
+    public void Shell_surface_is_not_a_popup_even_with_popup_style(string className)
+    {
+        Assert.True(WindowFilter.IsShell(className));
+        Assert.False(WindowFilter.IsPopup(Popup, Tool, false, className));    // taskbar style
+    }
+
     [Theory]
     [InlineData("#32768")]
-    [InlineData("Shell_TrayWnd")]
-    [InlineData("Windows.UI.Core.CoreWindow")]
-    public void Popup_by_shell_class_regardless_of_style(string className) =>
-        Assert.True(WindowFilter.IsPopup(Caption, 0, false, className));
+    [InlineData("CabinetWClass")]       // File Explorer window
+    public void Not_a_shell_surface(string className) =>
+        Assert.False(WindowFilter.IsShell(className));
 
     [Theory]
     [InlineData("mstsc.exe", "mstsc.exe", true)]

@@ -174,15 +174,20 @@ internal sealed class TrayContext : ApplicationContext
         }
     }
 
-    /// <summary>Program exclusion, determined once per window: Redraw also runs on every sync tick.</summary>
+    /// <summary>
+    /// Shell surface or excluded program, determined once per window: Redraw also runs on every
+    /// sync tick.
+    /// </summary>
     private bool IsExcluded(nint hwnd)
     {
         if (hwnd != filteredHwnd)
         {
             filteredHwnd = hwnd;
             string exe = WindowFilter.ExeName(hwnd);
-            excluded = WindowFilter.IsExcluded(exe, settings.ExcludeProcesses);
-            Log.Write($"Foreground: {exe} [{WindowFilter.ClassName(hwnd)}]{(excluded ? " excluded" : "")}");
+            string className = WindowFilter.ClassName(hwnd);
+            bool shell = WindowFilter.IsShell(className);
+            excluded = shell || WindowFilter.IsExcluded(exe, settings.ExcludeProcesses);
+            Log.Write($"Foreground: {exe} [{className}]{(shell ? " shell" : excluded ? " excluded" : "")}");
         }
         return excluded;
     }

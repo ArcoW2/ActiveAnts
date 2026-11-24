@@ -1,16 +1,17 @@
 namespace ActiveAnts;
 
 /// <summary>
-/// Which foreground windows get no border of their own. Popups (menus, dropdowns, shell flyouts)
-/// are ignored, so the border stays on the window that opened them. Windows of excluded programs
-/// hide the border.
+/// Which foreground windows get no border of their own. Popups (menus, dropdowns) are ignored,
+/// so the border stays on the window that opened them. Shell surfaces and windows of excluded
+/// programs hide the border.
 /// </summary>
 internal static class WindowFilter
 {
+    private const string MenuClass = "#32768";      // Win32 menu
+
     // Shell surfaces that take the foreground but are not application windows.
-    private static readonly HashSet<string> PopupClasses = new(StringComparer.Ordinal)
+    private static readonly HashSet<string> ShellClasses = new(StringComparer.Ordinal)
     {
-        "#32768",                           // Win32 menu
         "Shell_TrayWnd",                    // taskbar
         "Shell_SecondaryTrayWnd",           // taskbar on other monitors
         "Windows.UI.Core.CoreWindow",       // Start, Search, Action Center
@@ -20,13 +21,16 @@ internal static class WindowFilter
     };
 
     /// <summary>
-    /// A known shell class, or an owned or tool popup without a caption: context menus, dropdowns.
+    /// A Win32 menu, or an owned or tool popup without a caption: context menus, dropdowns.
     /// Unowned captionless popups (frameless main windows, splash screens) still get the border.
+    /// Shell surfaces are never popups, though the taskbar has the style of one: they hide the border.
     /// </summary>
     public static bool IsPopup(int style, int exStyle, bool owned, string className)
     {
-        if (PopupClasses.Contains(className))
+        if (className == MenuClass)
             return true;
+        if (IsShell(className))
+            return false;
         bool popup = (style & Native.WS_POPUP) != 0;
         bool caption = (style & Native.WS_CAPTION) == Native.WS_CAPTION;
         bool tool = (exStyle & Native.WS_EX_TOOLWINDOW) != 0;
@@ -38,6 +42,9 @@ internal static class WindowFilter
                 (int)Native.GetWindowLongPtr(hwnd, Native.GWL_EXSTYLE),
                 Native.GetWindow(hwnd, Native.GW_OWNER) != 0,
                 ClassName(hwnd));
+
+    /// <summary>Taskbar, Start, Search, Alt-Tab, tray overflow.</summary>
+    public static bool IsShell(string className) => ShellClasses.Contains(className);
 
     /// <summary>Program names separated by ';' or ',', trimmed, duplicates removed, joined with "; ".</summary>
     public static string NormalizeList(string text) =>
