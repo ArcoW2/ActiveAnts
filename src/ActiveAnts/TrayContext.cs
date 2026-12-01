@@ -131,7 +131,7 @@ internal sealed class TrayContext : ApplicationContext
                 return;
             }
 
-            renderer.Show(frame, pieces, DashOffset());
+            renderer.Show(hwnd, frame, pieces, DashOffset());
             lastAnimTick = Environment.TickCount64;     // arm the watchdog on first show
             if (!pacer.Running)
                 pacer.Start();

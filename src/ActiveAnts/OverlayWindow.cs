@@ -1,7 +1,8 @@
 namespace ActiveAnts;
 
 /// <summary>
-/// One layered, click-through, topmost strip window. A raw window, not a Form: a per-monitor
+/// One layered, click-through strip window. Not topmost: the renderer stacks it directly above
+/// the outlined window, so menus and that window's dialogs cover it. A raw window, not a Form: a per-monitor
 /// aware Form rescales and moves itself on WM_DPICHANGED, which would break the strip.
 /// The host strip (the first one created) also receives the display and power broadcasts and
 /// the frame messages of the frame pacer.
@@ -18,7 +19,7 @@ internal sealed class OverlayWindow : NativeWindow, IDisposable
             Caption = "ActiveAnts",
             Style = Native.WS_POPUP,
             ExStyle = Native.WS_EX_LAYERED | Native.WS_EX_TRANSPARENT | Native.WS_EX_TOOLWINDOW |
-                      Native.WS_EX_TOPMOST | Native.WS_EX_NOACTIVATE,
+                      Native.WS_EX_NOACTIVATE,
             Width = 1,
             Height = 1,
         });

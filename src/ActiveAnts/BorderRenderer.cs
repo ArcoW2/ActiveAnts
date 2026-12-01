@@ -1,5 +1,6 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 
 namespace ActiveAnts;
 
@@ -176,6 +177,7 @@ internal sealed class BorderRenderer : IDisposable
     private SolidBrush brush;
     private RECT frame;
     private int activeCount;
+    private nint unstackable;                                   // target that refused StackAbove; strips topmost
 
     public BorderRenderer(BorderStyle style, Action<int, nint, nint> hostMessage)
     {
@@ -199,8 +201,8 @@ internal sealed class BorderRenderer : IDisposable
         style = newStyle;
     }
 
-    /// <summary>Full redraw at a new geometry.</summary>
-    public void Show(RECT newFrame, IReadOnlyList<StripPiece> pieces, float dashOffset)
+    /// <summary>Full redraw at a new geometry, stacked directly above <paramref name="target"/>.</summary>
+    public void Show(nint target, RECT newFrame, IReadOnlyList<StripPiece> pieces, float dashOffset)
     {
         frame = newFrame;
         stretch.Clear();
@@ -221,7 +223,64 @@ internal sealed class BorderRenderer : IDisposable
         for (int i = pieces.Count; i < activeCount; i++)
             surfaces[i].Window.Hide();
         activeCount = pieces.Count;
+        StackAbove(target);
     }
+
+    /// <summary>
+    /// Puts the shown strips in the z-order directly above the target, in its band (topmost or
+    /// not): windows above the target, its menus and dialogs included, cover the border. Skipped
+    /// when the order is already right, since Redraw runs on every sync tick.
+    /// </summary>
+    private void StackAbove(nint target)
+    {
+        if (activeCount == 0 || target == unstackable || InPlaceAbove(target))
+            return;
+        unstackable = 0;
+        bool topmost = IsTopmost(target);
+        nint above = Native.GetWindow(target, Native.GW_HWNDPREV);
+        while (above != 0 && Owns(above))
+            above = Native.GetWindow(above, Native.GW_HWNDPREV);
+        // Top of its band: the window above is in the topmost band while the target is not.
+        if (above == 0 || IsTopmost(above) != topmost)
+            above = topmost ? Native.HWND_TOPMOST : Native.HWND_TOP;
+
+        const uint flags = Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | Native.SWP_NOOWNERZORDER;
+        nint after = above;
+        for (int i = 0; i < activeCount; i++)
+        {
+            nint strip = surfaces[i].Window.Handle;
+            // Change band first: a handle as insert-after does not move a window between bands.
+            if (IsTopmost(strip) != topmost)
+                Native.SetWindowPos(strip, topmost ? Native.HWND_TOPMOST : Native.HWND_NOTOPMOST, 0, 0, 0, 0, flags);
+            if (!Native.SetWindowPos(strip, after, 0, 0, 0, 0, flags))
+            {
+                // A window in another z-order band (shell surfaces) refuses: keep the border visible.
+                Log.Write($"StackAbove failed ({Marshal.GetLastPInvokeError()}): strips topmost");
+                for (int j = 0; j < activeCount; j++)
+                    Native.SetWindowPos(surfaces[j].Window.Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, flags);
+                unstackable = target;
+                return;
+            }
+            after = strip;
+        }
+    }
+
+    /// <summary>The shown strips, in order, are the windows directly above the target, in its band.</summary>
+    private bool InPlaceAbove(nint target)
+    {
+        bool topmost = IsTopmost(target);
+        nint w = target;
+        for (int i = activeCount - 1; i >= 0; i--)
+        {
+            w = Native.GetWindow(w, Native.GW_HWNDPREV);
+            if (w != surfaces[i].Window.Handle || IsTopmost(w) != topmost)
+                return false;
+        }
+        return true;
+    }
+
+    private static bool IsTopmost(nint hwnd) =>
+        ((int)Native.GetWindowLongPtr(hwnd, Native.GWL_EXSTYLE) & Native.WS_EX_TOPMOST) != 0;
 
     /// <summary>Animation frame: same geometry, new dash offset.</summary>
     public void Animate(float dashOffset)
